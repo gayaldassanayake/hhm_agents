@@ -1,6 +1,24 @@
 # HMM RAG Agent
 
-Answers questions from the source systems directly. This package currently holds the scaffold and the local Postgres setup.
+Answers questions from the source systems directly, with no context engine. A Ballerina AI agent (Azure OpenAI) serves `POST /chat` on `chatPort` and calls read-only tools: SOQL against Salesforce, SQL against the local Postgres payments database, OData against SAP SuccessFactors, Google Calendar event listing, and retrieval over the Google Drive PDFs indexed into an in-memory vector store at startup. It is a baseline for comparing against the context engine, so the tools only expose what the source systems themselves hold.
+
+## Configuration
+
+`Config.toml` keys (names only):
+
+| Group | Keys |
+| --- | --- |
+| Azure OpenAI chat | `azureOpenAiServiceUrl`, `azureOpenAiApiKey`, `azureOpenAiDeploymentId`, `azureOpenAiApiVersion`, `azureOpenAiApiType` (`"responses"` for reasoning models, as in `hmm_agent`) |
+| Azure OpenAI embeddings | `azureEmbeddingDeploymentId`, `azureEmbeddingApiVersion` |
+| Postgres | `postgresHost`, `postgresPort`, `postgresDatabase`, `postgresUser`, `postgresPassword` |
+| Salesforce | `salesforceBaseUrl`, `salesforceClientId`, `salesforceClientSecret` |
+| SAP SuccessFactors | `sfApiHost`, `sfCompanyId`, `sfUsername`, `sfPassword` |
+| Google Calendar | `googleCalendarClientId`, `googleCalendarClientSecret`, `googleCalendarRefreshToken`, `calendarId` |
+| Google Drive | `googleDriveClientId`, `googleDriveClientSecret`, `googleDriveRefreshToken`, `driveFolderId` |
+| Service | `chatPort` |
+
+Every test, including the ungrouped ones, needs a full `Config.toml` and the local Postgres running, because the clients are initialised at module load.
+
 
 ## Local Postgres
 
@@ -22,6 +40,8 @@ Settings (environment overrides `Config.toml`):
 | Salesforce client secret | `SALESFORCE_CLIENT_SECRET` | `salesforceClientSecret` |
 | `hhm_reader` password | `HHM_PG_READER_PASSWORD` | `postgresPassword` |
 | `hhm` owner password (random if unset; the script uses the container socket) | `HHM_PG_PASSWORD` | |
+
+To reset and re-run setup: `HHM_PG_PASSWORD=<password> docker compose down -v` in `postgres/`, then `./postgres/setup.sh` again.
 
 ## Run
 

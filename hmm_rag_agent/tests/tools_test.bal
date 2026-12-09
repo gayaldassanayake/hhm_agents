@@ -52,3 +52,29 @@ function calendarRejectsBadDates() {
     string r = listCalendarEvents("2026-12-01&x=1", "2026-12-01");
     test:assertEquals(r, "Error: dates must be YYYY-MM-DD");
 }
+
+@test:Config {groups: ["live"]}
+function employeesStartDateIsReadable() returns error? {
+    string r = queryEmployees("personalInfoNav/startDate ge datetime'2025-01-01T00:00:00'"
+        + " and personalInfoNav/startDate lt datetime'2025-04-01T00:00:00'");
+    json[] rows = check (check r.fromJsonString()).ensureType();
+    test:assertTrue(rows.length() > 0, r);
+    foreach json row in rows {
+        json[] info = check (check row.personalInfoNav.results).ensureType();
+        string d = check (check info[0].startDate).ensureType();
+        test:assertTrue(DATE_FORMAT.isFullMatch(d), d);
+        test:assertTrue(d >= "2025-01-01" && d < "2025-04-01", d);
+    }
+}
+
+@test:Config {}
+function stripKeysRemovesNestedKeys() {
+    json r = stripKeys({a: 1, "__metadata": {x: 1}, n: {results: [{"__metadata": 1, b: 2}]}}, ["__metadata"]);
+    test:assertEquals(r, {a: 1, n: {results: [{b: 2}]}});
+}
+
+@test:Config {}
+function convertsODataDates() {
+    json r = convertODataDates({d: "/Date(1736121600000)/", n: [{d: "/Date(-86400000)/"}], s: "x"});
+    test:assertEquals(r, {d: "2025-01-06", n: [{d: "1969-12-31"}], s: "x"});
+}

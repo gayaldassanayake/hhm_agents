@@ -21,7 +21,7 @@ isolated function querySalesforce(string soql) returns string {
         stream<record {}, error?> rows = check salesforceClient->query(soql);
         record {}[] result = check from record {} row in rows
             select row;
-        return trimResult(result.toJson());
+        return trimResult(stripKeys(result.toJson(), ["attributes"]));
     } on fail error e {
         return "Error: " + e.message();
     }
@@ -70,20 +70,22 @@ isolated function queryPayments(string sql) returns string {
 }
 
 # Looks up employees in SAP SuccessFactors (PerPerson) and returns personIdExternal,
-# personalInfoNav (firstName, lastName) and emailNav (emailAddress) as JSON.
+# personalInfoNav (firstName, lastName, startDate) and emailNav (emailAddress) as JSON.
+# startDate: the date the person joined the company, as YYYY-MM-DD.
 #
 # + filter - optional OData $filter expression, e.g. personalInfoNav/lastName eq 'Smith'
+# or personalInfoNav/startDate ge datetime'2025-01-01T00:00:00'
 # + return - JSON results, or a string starting with "Error:" when the request fails
 @ai:AgentTool
 isolated function queryEmployees(string? filter = ()) returns string {
     string path = "/odata/v2/PerPerson?$format=json&$expand=personalInfoNav,emailNav"
-        + "&$select=personIdExternal,personalInfoNav/firstName,personalInfoNav/lastName,emailNav/emailAddress";
+        + "&$select=personIdExternal,personalInfoNav/firstName,personalInfoNav/lastName,emailNav/emailAddress,personalInfoNav/startDate";
     do {
         if filter is string && filter.trim() != "" {
             path += "&$filter=" + check url:encode(filter, "UTF-8");
         }
         json payload = check successFactorsClient->get(path);
-        return trimResult(check payload.d.results);
+        return trimResult(convertODataDates(stripKeys(check payload.d.results, ["__metadata"])));
     } on fail error e {
         return "Error: " + e.message();
     }
@@ -94,7 +96,7 @@ isolated function queryEmployees(string? filter = ()) returns string {
 # + fromDate - first day, YYYY-MM-DD (UTC)
 # + toDate - last day, YYYY-MM-DD (UTC), inclusive
 # + text - optional free-text search over event fields
-# + return - JSON list of {summary, start, end, description, attendees}, or a string starting with "Error:"
+# + return - JSON list of {summary, start, end, description, location, organizer, attendees}, or a string starting with "Error:"
 @ai:AgentTool
 isolated function listCalendarEvents(string fromDate, string toDate, string? text = ()) returns string {
     if !DATE_FORMAT.isFullMatch(fromDate) || !DATE_FORMAT.isFullMatch(toDate) {
@@ -119,13 +121,16 @@ isolated function listCalendarEvents(string fromDate, string toDate, string? tex
             json[] attendees = [];
             foreach json guest in guests {
                 map<json> g = check guest.ensureType();
-                attendees.push(g["email"]);
+                attendees.push({email: g["email"], displayName: g["displayName"]});
             }
+            map<json> organizer = check (event["organizer"] ?: {}).ensureType();
             items.push({
                 summary: event["summary"],
                 "start": check whenOf(event["start"]),
                 end: check whenOf(event["end"]),
                 description: event["description"],
+                location: event["location"],
+                organizer: {email: organizer["email"], displayName: organizer["displayName"]},
                 attendees: attendees
             });
         }
