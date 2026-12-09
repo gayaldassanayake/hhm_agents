@@ -1,0 +1,10 @@
+[package]
+org = "gayaldassanayake"
+name = "hmm_rag_agent"
+version = "0.1.0"
+distribution = "2201.14.1"
+title = "HMM RAG Agent"
+
+[build-options]
+sticky = true
+observabilityIncluded = true
