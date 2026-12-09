@@ -2,11 +2,11 @@ services:
   postgres:
     image: postgres:16
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     environment:
       POSTGRES_DB: hhm
       POSTGRES_USER: hhm
-      POSTGRES_PASSWORD: ${HHM_PG_PASSWORD}
+      POSTGRES_PASSWORD: ${HHM_PG_PASSWORD:?HHM_PG_PASSWORD must be set}
     volumes:
       - hhm_pgdata:/var/lib/postgresql/data
 

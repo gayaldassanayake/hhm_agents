@@ -14,7 +14,7 @@ cfg() {
   sed -n -E "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"(.*)\"[[:space:]]*$/\1/p" "$CONFIG" | head -n 1
 }
 
-export HHM_PG_PASSWORD="${HHM_PG_PASSWORD:-hhm-local}"
+export HHM_PG_PASSWORD="${HHM_PG_PASSWORD:-$(openssl rand -hex 16)}"
 READER_PASSWORD="${HHM_PG_READER_PASSWORD:-$(cfg postgresPassword)}"
 export SALESFORCE_BASE_URL="${SALESFORCE_BASE_URL:-$(cfg salesforceBaseUrl)}"
 export SALESFORCE_CLIENT_ID="${SALESFORCE_CLIENT_ID:-$(cfg salesforceClientId)}"
@@ -35,6 +35,15 @@ LINK_SQL="$TMP/link.sql"
 python3 -I "$REPO/salesforce/load_salesforce.py" --dry-run \
   --data "$REPO/full-scale/salesforce" --link-sql "$LINK_SQL"
 [ -s "$LINK_SQL" ] || { echo "link SQL was not produced; the full-scale dataset is not in the org" >&2; exit 1; }
+
+set +e
+python3 -I "$HERE/check_org_duplicates.py" "$REPO/full-scale/salesforce"
+CHECK=$?
+set -e
+if [ "$CHECK" -ne 0 ]; then
+  echo "WARNING: the org holds records sharing a name with the dataset, so the link SQL may map ids wrongly (see counts above)." >&2
+  exit 1
+fi
 
 cd "$HERE"
 docker compose up -d
