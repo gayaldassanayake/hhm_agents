@@ -1,6 +1,7 @@
 import ballerina/ai;
 import ballerina/http;
 import ballerina/log;
+import ballerinax/amp as _;
 
 final ai:Agent hmmConsultingAgent = check new (
     systemPrompt = {
@@ -25,15 +26,13 @@ List only evidence you actually used, and skip the list when you found nothing.`
     tools = [hmmContextEngineToolkit]
 );
 
-listener ai:Listener hmmConsultingAgentListener = new (listenOn = check http:getDefaultListener());
-
-service /hmm\-consulting\-agent on hmmConsultingAgentListener {
-    resource function post chat(@http:Payload ai:ChatReqMessage request) returns ai:ChatRespMessage {
-        string|ai:Error result = hmmConsultingAgent.run(request.message, request.sessionId);
+service / on new http:Listener(chatPort, timeout = 300) {
+    resource function post chat(@http:Payload ChatRequest request) returns ChatResponse {
+        string|ai:Error result = hmmConsultingAgent.run(request.message, request.session_id);
         if result is ai:Error {
-            log:printError("Agent failed to answer", result, sessionId = request.sessionId);
-            return {message: "Sorry, I couldn't get an answer for that right now. Please try again in a moment."};
+            log:printError("Agent failed to answer", result, sessionId = request.session_id);
+            return {response: "Sorry, I couldn't get an answer for that right now. Please try again in a moment."};
         }
-        return {message: result};
+        return {response: result};
     }
 }
