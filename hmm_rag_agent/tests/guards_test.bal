@@ -29,7 +29,10 @@ function testRejectsWrites() {
         "DELETE FROM transactions",
         "SELECT 1; DROP TABLE consultants",
         "WITH x AS (DELETE FROM transactions RETURNING *) SELECT * FROM x",
-        "UPDATE Account SET Name='x'"
+        "UPDATE Account SET Name='x'",
+        "SELECT 1 -- it's\n; DROP TABLE x -- '",
+        "SELECT 1 /* it's */ ; DELETE FROM t -- '",
+        "SELECT 1;\nDELETE FROM t"
     ];
     foreach string q in queries {
         error? res = checkReadOnlyQuery(q);
@@ -42,7 +45,7 @@ function testRejectsWrites() {
 
 @test:Config {}
 function testTrimResultShort() {
-    test:assertEquals(trimResult([1, 2, 3]), "[1,2,3]");
+    test:assertEquals(trimResult([1, 2, 3]), "[1, 2, 3]");
 }
 
 @test:Config {}
@@ -50,4 +53,15 @@ function testTrimResultLong() {
     string out = trimResult(<json>[repeatChar("a", 20000)], 100);
     test:assertTrue(out.length() < 200);
     test:assertTrue(out.endsWith("narrow the query]"));
+}
+
+@test:Config {}
+function testAllowsEscapedQuoteLiteral() {
+    test:assertEquals(checkReadOnlyQuery("SELECT 'it''s' AS x"), ());
+}
+
+@test:Config {}
+function testTrimResultKeepsEscapes() returns error? {
+    json original = {"n": "x\"y"};
+    test:assertEquals(check trimResult(original).fromJsonString(), original);
 }
