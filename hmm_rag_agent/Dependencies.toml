@@ -272,6 +272,9 @@ version = "0.0.0"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
 ]
+modules = [
+	{org = "ballerina", packageName = "lang.runtime", moduleName = "lang.runtime"}
+]
 
 [[package]]
 org = "ballerina"
@@ -514,6 +517,21 @@ modules = [
 
 [[package]]
 org = "ballerinax"
+name = "amp"
+version = "1.2.1"
+dependencies = [
+	{org = "ballerina", name = "data.jsondata"},
+	{org = "ballerina", name = "http"},
+	{org = "ballerina", name = "io"},
+	{org = "ballerina", name = "jballerina.java"},
+	{org = "ballerina", name = "observe"}
+]
+modules = [
+	{org = "ballerinax", packageName = "amp", moduleName = "amp"}
+]
+
+[[package]]
+org = "ballerinax"
 name = "azure.ai.search"
 version = "1.0.2"
 dependencies = [
@@ -684,6 +702,7 @@ dependencies = [
 	{org = "ballerina", name = "http"},
 	{org = "ballerina", name = "io"},
 	{org = "ballerina", name = "lang.regexp"},
+	{org = "ballerina", name = "lang.runtime"},
 	{org = "ballerina", name = "log"},
 	{org = "ballerina", name = "otel"},
 	{org = "ballerina", name = "sql"},
@@ -691,6 +710,7 @@ dependencies = [
 	{org = "ballerina", name = "url"},
 	{org = "ballerinai", name = "observe"},
 	{org = "ballerinax", name = "ai.azure"},
+	{org = "ballerinax", name = "amp"},
 	{org = "ballerinax", name = "googleapis.drive"},
 	{org = "ballerinax", name = "postgresql"},
 	{org = "ballerinax", name = "postgresql.driver"},

@@ -29,6 +29,8 @@ Settings (environment overrides `Config.toml`):
 bal run
 ```
 
+Indexes the Drive PDFs, then serves `POST http://localhost:8001/chat`. Startup fails if Drive indexing fails; needs the Drive settings and `calendarId` in `Config.toml`.
+
 ## Evals
 
 ```
