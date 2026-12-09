@@ -27,12 +27,17 @@ List only evidence you actually used, and skip the list when you found nothing.`
 );
 
 service / on new http:Listener(chatPort, timeout = 300) {
-    resource function post chat(@http:Payload ChatRequest request) returns ChatResponse {
-        string|ai:Error result = hmmConsultingAgent.run(request.message, request.session_id);
-        if result is ai:Error {
-            log:printError("Agent failed to answer", result, sessionId = request.session_id);
-            return {response: "Sorry, I couldn't get an answer for that right now. Please try again in a moment."};
+    resource function post chat(@http:Payload ChatRequest request) returns ChatResponse|http:BadRequest {
+        string? sessionId = request.session_id ?: request.sessionId;
+        if sessionId is () {
+            return {body: {message: "session_id or sessionId is required"}};
         }
-        return {response: result};
+        string|ai:Error result = hmmConsultingAgent.run(request.message, sessionId);
+        if result is ai:Error {
+            log:printError("Agent failed to answer", result, sessionId = sessionId);
+            string fallback = "Sorry, I couldn't get an answer for that right now. Please try again in a moment.";
+            return {response: fallback, message: fallback};
+        }
+        return {response: result, message: result};
     }
 }

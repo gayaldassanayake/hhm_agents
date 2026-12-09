@@ -1,9 +1,11 @@
-// Agent Manager's Chat Agent contract: it sends session_id, message and context, and reads response.
+// Agent Manager's Chat Agent contract sends session_id and reads response; the WSO2 Cloud chat sends sessionId and reads message.
 type ChatRequest record {
-    string session_id;
     string message;
+    string session_id?;
+    string sessionId?;
 };
 
 type ChatResponse record {|
     string response;
+    string message;
 |};
