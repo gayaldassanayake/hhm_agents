@@ -26,8 +26,11 @@ final http:Client successFactorsClient = check new ("https://" + sfApiHost, auth
 });
 
 final http:Client calendarClient = check new ("https://www.googleapis.com/calendar/v3", auth = {
-    clientId: googleClientId,
-    clientSecret: googleClientSecret,
+    clientId: googleCalendarClientId,
+    clientSecret: googleCalendarClientSecret,
     refreshUrl: "https://oauth2.googleapis.com/token",
-    refreshToken: googleRefreshToken
+    refreshToken: googleCalendarRefreshToken
 });
+
+final azure:EmbeddingProvider azureEmbeddingProvider = check new (azureOpenAiServiceUrl, azureOpenAiApiKey,
+        azureEmbeddingApiVersion == "" ? () : azureEmbeddingApiVersion, azureEmbeddingDeploymentId);

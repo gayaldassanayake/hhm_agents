@@ -25,8 +25,11 @@ configurable string sfCompanyId = ?;
 configurable string sfUsername = ?;
 configurable string sfPassword = ?;
 
-configurable string googleClientId = ?;
-configurable string googleClientSecret = ?;
-configurable string googleRefreshToken = ?;
+configurable string googleCalendarClientId = ?;
+configurable string googleCalendarClientSecret = ?;
+configurable string googleCalendarRefreshToken = ?;
+configurable string googleDriveClientId = "";
+configurable string googleDriveClientSecret = "";
+configurable string googleDriveRefreshToken = "";
 configurable string calendarId = "";
 configurable string driveFolderId = "";
