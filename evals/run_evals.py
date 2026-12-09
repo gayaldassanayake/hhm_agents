@@ -3,7 +3,6 @@
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -23,12 +22,9 @@ NO_ANSWER = re.compile(
 FAILED_RUN = "Sorry, I couldn't get an answer"
 
 
-def ask(url, question, timeout, api_key=None):
+def ask(url, question, timeout):
     body = json.dumps({"session_id": f"eval-{uuid.uuid4()}", "message": question, "context": {}}).encode()
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["x-api-key"] = api_key
-    req = urllib.request.Request(url, data=body, headers=headers)
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     start = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -55,8 +51,6 @@ def grade(case, answer, error):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--url", default="http://localhost:8000/chat")
-    p.add_argument("--api-key", default=os.environ.get("HHM_AGENT_API_KEY"),
-                   help="x-api-key for a deployed agent (default: $HHM_AGENT_API_KEY)")
     p.add_argument("--questions", default=str(HERE / "questions.json"))
     p.add_argument("--only", help="comma-separated ids or id prefixes, e.g. readme,cal-01")
     p.add_argument("--parallel", type=int, default=3)
@@ -69,7 +63,7 @@ def main():
         cases = [c for c in cases if any(c["id"] == w or c["id"].startswith(w) for w in wanted)]
 
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
-        replies = list(pool.map(lambda c: ask(args.url, c["question"], args.timeout, args.api_key), cases))
+        replies = list(pool.map(lambda c: ask(args.url, c["question"], args.timeout), cases))
 
     results = []
     for case, (answer, error, secs) in zip(cases, replies):
