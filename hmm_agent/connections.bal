@@ -1,5 +1,6 @@
 import ballerina/ai;
 import ballerina/mcp.v2 as mcp;
+import ballerinax/ai.azure;
 
 configurable string hmmContextEngineUrl = ?;
 configurable string hmmContextEngineToken = ?;
@@ -26,6 +27,10 @@ isolated class HmmContextEngineToolkit {
         return self.mcpClient->callTool(params);
     }
 }
+
+final azure:OpenAiModelProvider azureOpenAiModelProvider = check new (azureOpenAiServiceUrl, azureOpenAiApiKey,
+        azureOpenAiDeploymentId, azureOpenAiApiVersion == "" ? () : azureOpenAiApiVersion,
+        apiType = azureOpenAiApiType);
 
 final HmmContextEngineToolkit hmmContextEngineToolkit = check new (hmmContextEngineUrl,
         protocolMode = "legacy", httpConfig = {auth: {token: hmmContextEngineToken}, timeout: 120});
