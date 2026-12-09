@@ -33,4 +33,5 @@ final http:Client calendarClient = check new ("https://www.googleapis.com/calend
 });
 
 final azure:EmbeddingProvider azureEmbeddingProvider = check new (azureOpenAiServiceUrl, azureOpenAiApiKey,
-        azureEmbeddingApiVersion == "" ? () : azureEmbeddingApiVersion, azureEmbeddingDeploymentId);
+        azureEmbeddingApiVersion == "" ? () : azureEmbeddingApiVersion, azureEmbeddingDeploymentId,
+        retryConfig = {count: 3, interval: 2, backOffFactor: 2, statusCodes: [429, 500, 502, 503, 504]});

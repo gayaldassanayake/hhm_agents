@@ -52,7 +52,8 @@ isolated function indexDriveDocuments() returns int|error {
             clientSecret: googleDriveClientSecret,
             refreshUrl: "https://oauth2.googleapis.com/token",
             refreshToken: googleDriveRefreshToken
-        }
+        },
+        retryConfig: {count: 3, interval: 2, backOffFactor: 2, statusCodes: [429, 500, 502, 503, 504]}
     });
     int[] counts = [0, 0];
     check indexFolder(driveClient, driveFolderId, [], counts);

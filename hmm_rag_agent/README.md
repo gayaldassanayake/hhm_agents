@@ -13,7 +13,7 @@ Answers questions from the source systems directly, with no context engine. A Ba
 | Postgres | `postgresHost`, `postgresPort`, `postgresDatabase`, `postgresUser`, `postgresPassword` |
 | Salesforce | `salesforceBaseUrl`, `salesforceClientId`, `salesforceClientSecret` |
 | SAP SuccessFactors | `sfApiHost`, `sfCompanyId`, `sfUsername`, `sfPassword` |
-| Google Calendar | `googleCalendarClientId`, `googleCalendarClientSecret`, `googleCalendarRefreshToken`, `calendarId` |
+| Google Calendar | `googleCalendarClientId`, `googleCalendarClientSecret`, `googleCalendarRefreshToken`, `calendarId` (optional; empty searches every calendar on the account) |
 | Google Drive | `googleDriveClientId`, `googleDriveClientSecret`, `googleDriveRefreshToken`, `driveFolderId` |
 | Service | `chatPort` |
 
@@ -49,7 +49,7 @@ To reset and re-run setup: `HHM_PG_PASSWORD=<password> docker compose down -v` i
 bal run
 ```
 
-Indexes the Drive PDFs, then serves `POST http://localhost:8001/chat`. Startup fails if Drive indexing fails; needs the Drive settings and `calendarId` in `Config.toml`.
+Indexes the Drive PDFs, then serves `POST http://localhost:8001/chat`. Startup fails if Drive indexing fails; needs the Drive settings in `Config.toml`.
 
 ## Evals
 
@@ -61,35 +61,38 @@ python3 evals/run_evals.py --url http://localhost:8001/chat
 
 The link SQL had 741 statements: 150 Account id swaps in `transactions`, 150 in `consultants.client_ids`, and 441 Opportunity id swaps. After applying it, no placeholder ids remain (0 rows in `transactions` with a placeholder client or opportunity id, 0 `consultants.client_ids` entries with a placeholder). Org check (`postgres/check_org_duplicates.py`): the org holds exactly 150 Accounts matching the dataset's 150 names, with 0 duplicate Account names, 0 duplicate Opportunity names within an Account, and 441 Opportunities with 441 distinct names (0 collisions across Accounts). The link SQL is therefore unambiguous.
 
-## Results (2026-12-09)
+## Results (2026-12-09 and 2026-12-10)
 
 Two runs of `evals/run_evals.py` per agent, same Azure chat model. The RAG agent indexed 113 Drive documents as 965 chunks at startup (about 12 minutes; one document skipped because its embedding failed). Its calendar was not configured: the Google account behind the configured token does not hold the HHM appointments, so the `cal-*` questions could not be answered by it.
 
-| Question | RAG 1 | RAG 2 | Engine 1 | Engine 2 |
-|---|---|---|---|---|
-| readme-01 | FAIL | FAIL | FAIL | FAIL |
-| readme-02 | PASS | PASS | PASS | PASS |
-| readme-03 | PASS | PASS | FAIL | FAIL |
-| readme-04 | PASS | PASS | FAIL | FAIL |
-| sf-01 | PASS | PASS | PASS | PASS |
-| sf-02 | PASS | PASS | PASS | PASS |
-| pg-01 | PASS | PASS | PASS | ERROR |
-| people-01 | PASS | FAIL | FAIL | FAIL |
-| drive-01 | PASS | PASS | PASS | PASS |
-| drive-02 | PASS | PASS | FAIL | FAIL |
-| drive-03 | PASS | PASS | FAIL | ERROR |
-| drive-04 | PASS | PASS | FAIL | ERROR |
-| cal-01 | calendar not configured | calendar not configured | PASS | ERROR |
-| cal-02 | calendar not configured | calendar not configured | PASS | ERROR |
-| cal-03 | calendar not configured | calendar not configured | PASS | PASS |
-| cross-01 | PASS | FAIL | FAIL | FAIL |
-| none-01 | FAIL | FAIL | FAIL | FAIL |
-| none-02 | FAIL | FAIL | FAIL | FAIL |
-| **Passed** | **12/18** | **10/18** | **8/18** | **5/18** |
+RAG 3 and 4 (2026-12-10) ran after the calendar was configured, with the calendar tool searching every calendar on the account and HTTP retries on the Drive and embedding clients. The network was unstable that day: indexing took about an hour, three documents were skipped after failed embeddings (110 documents, 922 chunks), and every ERROR in those runs is a dropped connection to the Azure chat model (`hmm_agent` has the same model client, with no retries).
 
-Median seconds per question: RAG 7.9, engine 79.2.
+| Question | RAG 1 | RAG 2 | RAG 3 | RAG 4 | Engine 1 | Engine 2 |
+|---|---|---|---|---|---|---|
+| readme-01 | FAIL | FAIL | ERROR | ERROR | FAIL | FAIL |
+| readme-02 | PASS | PASS | ERROR | ERROR | PASS | PASS |
+| readme-03 | PASS | PASS | PASS | ERROR | FAIL | FAIL |
+| readme-04 | PASS | PASS | PASS | PASS | FAIL | FAIL |
+| sf-01 | PASS | PASS | PASS | PASS | PASS | PASS |
+| sf-02 | PASS | PASS | PASS | PASS | PASS | PASS |
+| pg-01 | PASS | PASS | PASS | PASS | PASS | ERROR |
+| people-01 | PASS | FAIL | PASS | PASS | FAIL | FAIL |
+| drive-01 | PASS | PASS | PASS | PASS | PASS | PASS |
+| drive-02 | PASS | PASS | PASS | PASS | FAIL | FAIL |
+| drive-03 | PASS | PASS | PASS | PASS | FAIL | ERROR |
+| drive-04 | PASS | PASS | PASS | PASS | FAIL | ERROR |
+| cal-01 | no calendar | no calendar | PASS | FAIL | PASS | ERROR |
+| cal-02 | no calendar | no calendar | PASS | PASS | PASS | ERROR |
+| cal-03 | no calendar | no calendar | PASS | PASS | PASS | PASS |
+| cross-01 | PASS | FAIL | FAIL | PASS | FAIL | FAIL |
+| none-01 | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
+| none-02 | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
+| **Passed** | **12/18** | **10/18** | **13/18** | **12/18** | **8/18** | **5/18** |
+
+Median seconds per question: RAG 7.9 (runs 1-2), 7.9 and 6.8 (runs 3-4); engine 79.2.
 
 Notes:
 - `none-01` fails for both agents although both answered "I couldn’t find…": the runner's no-answer pattern only matches a straight apostrophe, not `’`.
 - `none-02` expects no answer, but the Leave policy in Drive does state the sick-leave allowance; the question needs review.
-- `readme-01`, `people-01` and `cross-01` (RAG): the employee tool returns the correct start dates, but the model sometimes doubts that `startDate` is the hire date and declines to state it.
+- `cal-01` (RAG 4) and `cross-01` (RAG 3) are correct answers that write the date as "1 December" and "3 June"; the runner only accepts "December 1" and "June 3".
+- `readme-01`, `people-01` and `cross-01` (RAG 1-2): the employee tool returns the correct start dates, but the model sometimes doubts that `startDate` is the hire date and declines to state it.

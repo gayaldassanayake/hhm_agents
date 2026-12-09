@@ -91,19 +91,16 @@ isolated function queryEmployees(string? filter = ()) returns string {
     }
 }
 
-# Lists events from the HHM appointments calendar within a date range.
+# Lists calendar events within a date range, across every calendar the account can see (or only `calendarId` when set).
 #
 # + fromDate - first day, YYYY-MM-DD (UTC)
 # + toDate - last day, YYYY-MM-DD (UTC), inclusive
 # + text - optional free-text search over event fields
-# + return - JSON list of {summary, start, end, description, location, organizer, attendees}, or a string starting with "Error:"
+# + return - JSON list of {calendar, summary, start, end, description, location, organizer, attendees}, or a string starting with "Error:"
 @ai:AgentTool
 isolated function listCalendarEvents(string fromDate, string toDate, string? text = ()) returns string {
     if !DATE_FORMAT.isFullMatch(fromDate) || !DATE_FORMAT.isFullMatch(toDate) {
         return "Error: dates must be YYYY-MM-DD";
-    }
-    if calendarId == "" {
-        return "Error: calendar is not configured";
     }
     string query = string `timeMin=${fromDate}T00:00:00Z&timeMax=${toDate}T23:59:59Z&singleEvents=true`
         + "&orderBy=startTime&maxResults=250";
@@ -111,33 +108,55 @@ isolated function listCalendarEvents(string fromDate, string toDate, string? tex
         if text is string && text.trim() != "" {
             query += "&q=" + check url:encode(text, "UTF-8");
         }
-        string path = string `/calendars/${check url:encode(calendarId, "UTF-8")}/events?${query}`;
-        map<json> payload = check calendarClient->get(path);
         json[] items = [];
-        json[] rawEvents = check (payload["items"] ?: []).ensureType();
-        foreach json raw in rawEvents {
-            map<json> event = check raw.ensureType();
-            json[] guests = check (event["attendees"] ?: []).ensureType();
-            json[] attendees = [];
-            foreach json guest in guests {
-                map<json> g = check guest.ensureType();
-                attendees.push({email: g["email"], displayName: g["displayName"]});
+        foreach [string, string] [id, name] in check calendarsToSearch() {
+            string path = string `/calendars/${check url:encode(id, "UTF-8")}/events?${query}`;
+            map<json> payload = check calendarClient->get(path);
+            json[] rawEvents = check (payload["items"] ?: []).ensureType();
+            foreach json raw in rawEvents {
+                items.push(check toEvent(raw, name));
             }
-            map<json> organizer = check (event["organizer"] ?: {}).ensureType();
-            items.push({
-                summary: event["summary"],
-                "start": check whenOf(event["start"]),
-                end: check whenOf(event["end"]),
-                description: event["description"],
-                location: event["location"],
-                organizer: {email: organizer["email"], displayName: organizer["displayName"]},
-                attendees: attendees
-            });
         }
         return trimResult(items);
     } on fail error e {
         return "Error: " + e.message();
     }
+}
+
+isolated function calendarsToSearch() returns [string, string][]|error {
+    if calendarId != "" {
+        return [[calendarId, calendarId]];
+    }
+    map<json> payload = check calendarClient->get("/users/me/calendarList?maxResults=250");
+    json[] entries = check (payload["items"] ?: []).ensureType();
+    [string, string][] calendars = [];
+    foreach json entry in entries {
+        map<json> c = check entry.ensureType();
+        string id = check c["id"].ensureType();
+        calendars.push([id, check (c["summaryOverride"] ?: c["summary"] ?: id).ensureType()]);
+    }
+    return calendars;
+}
+
+isolated function toEvent(json raw, string calendar) returns json|error {
+    map<json> event = check raw.ensureType();
+    json[] guests = check (event["attendees"] ?: []).ensureType();
+    json[] attendees = [];
+    foreach json guest in guests {
+        map<json> g = check guest.ensureType();
+        attendees.push({email: g["email"], displayName: g["displayName"]});
+    }
+    map<json> organizer = check (event["organizer"] ?: {}).ensureType();
+    return {
+        calendar,
+        summary: event["summary"],
+        "start": check whenOf(event["start"]),
+        end: check whenOf(event["end"]),
+        description: event["description"],
+        location: event["location"],
+        organizer: {email: organizer["email"], displayName: organizer["displayName"]},
+        attendees
+    };
 }
 
 isolated function whenOf(json? moment) returns json|error {
