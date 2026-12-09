@@ -2,6 +2,8 @@ import ballerina/ai;
 import ballerina/sql;
 import ballerina/url;
 
+final string:RegExp DATE_FORMAT = re `\d{4}-\d{2}-\d{2}`;
+
 # Runs a read-only SOQL query against Salesforce and returns the rows as JSON.
 # Objects: Account(Id, Name, Industry, Type, Website, NumberOfEmployees),
 # Contact(Id, Name, Email, Title, AccountId),
@@ -76,10 +78,10 @@ isolated function queryPayments(string sql) returns string {
 isolated function queryEmployees(string? filter = ()) returns string {
     string path = "/odata/v2/PerPerson?$format=json&$expand=personalInfoNav,emailNav"
         + "&$select=personIdExternal,personalInfoNav/firstName,personalInfoNav/lastName,emailNav/emailAddress";
-    if filter is string && filter.trim() != "" {
-        path += "&$filter=" + filter;
-    }
     do {
+        if filter is string && filter.trim() != "" {
+            path += "&$filter=" + check url:encode(filter, "UTF-8");
+        }
         json payload = check successFactorsClient->get(path);
         return trimResult(check payload.d.results);
     } on fail error e {
@@ -95,6 +97,9 @@ isolated function queryEmployees(string? filter = ()) returns string {
 # + return - JSON list of {summary, start, end, description, attendees}, or a string starting with "Error:"
 @ai:AgentTool
 isolated function listCalendarEvents(string fromDate, string toDate, string? text = ()) returns string {
+    if !DATE_FORMAT.isFullMatch(fromDate) || !DATE_FORMAT.isFullMatch(toDate) {
+        return "Error: dates must be YYYY-MM-DD";
+    }
     if calendarId == "" {
         return "Error: calendar is not configured";
     }
@@ -107,7 +112,8 @@ isolated function listCalendarEvents(string fromDate, string toDate, string? tex
         string path = string `/calendars/${check url:encode(calendarId, "UTF-8")}/events?${query}`;
         map<json> payload = check calendarClient->get(path);
         json[] items = [];
-        foreach json raw in <json[]>(payload["items"] ?: []) {
+        json[] rawEvents = check (payload["items"] ?: []).ensureType();
+        foreach json raw in rawEvents {
             map<json> event = check raw.ensureType();
             json[] guests = check (event["attendees"] ?: []).ensureType();
             json[] attendees = [];
