@@ -8,7 +8,7 @@ This repo holds assistants for HHM that answer questions across those systems:
 
 | Agent | How it reaches the data |
 | --- | --- |
-| [`hhm_hr_agent`](hhm_ballerina_agents/hhm_hr_agent) | HR assistant. Asks the WSO2 context engine through one MCP tool, `get_context`. Deployed to WSO2 Agent Manager ([guide](#deploying-to-choreo-ai--agent-management)). |
+| [`hhm_hr_agent`](hhm_ballerina_agents/hhm_hr_agent) | HR assistant. Asks the WSO2 context engine through one MCP tool, `get_context`. Deployed to WSO2 Agent Manager ([guide](DEPLOYING.md)). |
 | [`hhm_hr_rag_agent`](hhm_ballerina_agents/hhm_hr_rag_agent) | HR assistant built without the context engine: a pgvector index of the Drive PDFs plus live read-only tools for Salesforce, PostgreSQL, SuccessFactors and Calendar. |
 | [`hhm_management_agent`](hhm_management_agent) | Practice Management assistant, in Python (LangGraph). Asks the WSO2 context engine over MCP. Deployed to WSO2 Agent Manager. |
 
@@ -77,7 +77,8 @@ Agents are grouped by language, and every agent exposes the same chat contract.
 │       ├── postgres/            Docker compose and setup scripts for the local Postgres
 │       └── tests/               Unit tests
 ├── hhm_management_agent/        Practice Management assistant in Python, backed by the context engine
-└── assets/                      Diagrams and deployment screenshots used in this README
+├── assets/                      Diagrams and deployment screenshots
+└── DEPLOYING.md                 Deploying the engine agent to Choreo AI & Agent Management
 ```
 
 | Path | What it is |
@@ -113,105 +114,14 @@ Set up the RAG agent's Postgres first by following [its README](hhm_ballerina_ag
 
 The Practice Management agent is configured with environment variables instead of a `Config.toml`. It also serves on port 8000, so set `AGENT_PORT` to run it next to the engine agent. See [its README](hhm_management_agent/README.md) for the variables, how to run it locally and how to deploy it to Agent Manager.
 
+To run the engine agent in Choreo AI & Agent Management instead, follow [DEPLOYING.md](DEPLOYING.md).
+
 The chat contract is the same for all of them. The request is `{"session_id": "...", "message": "...", "context": {}}` and the reply carries `response`. The RAG agent syncs the Drive PDFs into pgvector before it starts serving.
 
 ```
 curl -s localhost:8000/chat -H 'Content-Type: application/json' \
   -d '{"session_id":"demo-1","message":"How much has Turnstone Hotels paid HHM, and for what?","context":{}}'
 ```
-
-## Deploying to Choreo AI & Agent Management
-
-The engine agent, `hhm_hr_agent`, runs as a platform-hosted agent in [Choreo AI & Agent Management](https://console.cloud.choreolabs.com/agent-management). The platform builds it from this repository, runs it, and adds an API endpoint, tracing and a chat window to try it. The RAG agent needs the local Postgres and pgvector index, so it is meant to run locally.
-
-```mermaid
-flowchart LR
-    GH["GitHub: hhm_agents<br/>hhm_ballerina_agents/hhm_hr_agent"] -->|build| B[Ballerina build]
-    B -->|deploy| D["Agent: POST /chat on 8000"]
-    ENV["Environment variables<br/>BAL_CONFIG_VAR_*"] -.-> D
-    D -->|get_context| E[WSO2 context engine]
-    D --> M[Azure OpenAI]
-    U[Try it / API key callers] --> D
-```
-
-### 1. Create a project
-
-**Projects → New project**. Name it (for example `HHM Agents`); the project ID is filled in from the name.
-
-![Create a Project form](assets/deploy/01-create-project.jpg)
-
-### 2. Add a platform-hosted agent from source code
-
-In the project, choose **Add Agent or AI Service**, then **Platform-Hosted Agent → Deploy a new agent**, then **Source Code → Use source code**.
-
-![Add a New Agent: externally-hosted or platform-hosted](assets/deploy/02-add-agent.jpg)
-
-![Pick a source type: Source Code](assets/deploy/03-source-type.jpg)
-
-### 3. Fill in the agent and repository details
-
-| Field | Value |
-| --- | --- |
-| Name | `HHM HR Agent` (the handle becomes `hhm-hr-agent`) |
-| Description | optional |
-| Repository visibility | Public repository |
-| GitHub repository | `https://github.com/gayaldassanayake/hhm_agents` |
-| Branch | `main` |
-| Project path | `/hhm_ballerina_agents/hhm_hr_agent` |
-
-![Agent details](assets/deploy/04-agent-details.jpg)
-
-![Repository details](assets/deploy/05-repository.jpg)
-
-### 4. Choose the build and the agent type
-
-- **Build details:** Ballerina, with **Auto instrumentation** on. The agent already has the `import ballerinax/amp as _;` the platform needs for tracing.
-- **Agent type:** Chat agent. It is the same contract the agent serves: `POST /chat` on port 8000, request `{message, session_id, context}`, reply `{response}`.
-- Leave the readiness check (TCP on 8000), LLM providers and MCP servers as they are. The agent brings its own Azure OpenAI model and calls the context engine itself.
-
-![Ballerina build and Chat agent type](assets/deploy/06-build-and-type.jpg)
-
-### 5. Add the configuration as environment variables
-
-The agent reads Ballerina configurables, not a `Config.toml`, when it runs on the platform. Each configurable `name` becomes the variable `BAL_CONFIG_VAR_<NAME IN UPPERCASE>`. Under **Environment Variables → Add variable**, add:
-
-| Key | Value | Secret |
-| --- | --- | --- |
-| `BAL_CONFIG_VAR_HHMCONTEXTENGINEURL` | context engine MCP URL, ending in `/v1/mcp` | |
-| `BAL_CONFIG_VAR_HHMCONTEXTENGINETOKEN` | context engine API token | yes |
-| `BAL_CONFIG_VAR_AZUREOPENAISERVICEURL` | `https://<resource>.openai.azure.com/openai` | |
-| `BAL_CONFIG_VAR_AZUREOPENAIAPIKEY` | Azure OpenAI key | yes |
-| `BAL_CONFIG_VAR_AZUREOPENAIDEPLOYMENTID` | chat deployment name | |
-| `BAL_CONFIG_VAR_AZUREOPENAIAPIVERSION` | for example `2025-04-01-preview` | |
-| `BAL_CONFIG_VAR_AZUREOPENAIAPITYPE` | `responses` for reasoning models, otherwise leave it out | |
-
-Tick **Mark as Secret** for the token and the key. A new row can only be added once the previous row has a value.
-
-![Environment variables](assets/deploy/07-environment-variables.jpg)
-
-### 6. Create and deploy
-
-Click **Create and deploy**. The platform builds the package from `main` and deploys it to the Development environment.
-
-- **Build** lists each build with its branch and commit. Wait for **Completed**. After pushing new code, use **Trigger a Build** here, then deploy the new build.
-
-![Build page](assets/deploy/08-build.jpg)
-
-**Details** on a build shows its stages (Initiated, Triggered, Build execution, Build workflow, Workload update) and the build log. The first build takes about seven minutes, most of it resolving Ballerina dependencies.
-
-![Build details](assets/deploy/08b-build-details.jpg)
-
-- **Deploy** shows the environment. Once **Deployment Status** reads **Deployed**, the agent is live. **Configurations and Secrets → Configure** is where you change the environment variables later (redeploy afterwards), and it shows the defaults the platform applies: CORS on, API key authentication, tracing on.
-
-![Deploy page](assets/deploy/09-deploy.jpg)
-
-### 7. Try it in the console
-
-Open **Try it** and ask a question. A simple one such as *How many days of annual leave do HHM employees get?* comes back in a few seconds with its source (the Leave policy). Questions that span many records, like the one in [Example 1](#example-1-an-answer-spread-over-many-look-alike-documents), take one to two minutes. Each run then shows up under **Observability → Traces**, including the `get_context` call.
-
-![Try it](assets/deploy/10-try-it.jpg)
-
-The agent **Overview** shows the invoke URL of the `POST /chat` endpoint. Callers outside the console need an API key, which you create under **Security → Credentials**.
 
 ## Where the context engine helps
 
