@@ -8,7 +8,7 @@ This repo holds assistants for HHM that answer questions across those systems:
 
 | Agent | How it reaches the data |
 | --- | --- |
-| [`hhm_hr_agent`](hhm_ballerina_agents/hhm_hr_agent) | HR assistant. Asks the WSO2 context engine through one MCP tool, `get_context`. Deployed to WSO2 Agent Manager. |
+| [`hhm_hr_agent`](hhm_ballerina_agents/hhm_hr_agent) | HR assistant. Asks the WSO2 context engine through one MCP tool, `get_context`. Deployed to WSO2 Agent Manager ([guide](#deploying-to-choreo-ai--agent-management)). |
 | [`hhm_hr_rag_agent`](hhm_ballerina_agents/hhm_hr_rag_agent) | HR assistant built without the context engine: a pgvector index of the Drive PDFs plus live read-only tools for Salesforce, PostgreSQL, SuccessFactors and Calendar. |
 | [`hhm_management_agent`](hhm_management_agent) | Practice Management assistant, in Python (LangGraph). Asks the WSO2 context engine over MCP. Deployed to WSO2 Agent Manager. |
 
