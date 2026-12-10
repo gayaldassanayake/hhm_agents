@@ -14,7 +14,7 @@ This repo holds assistants for HHM that answer questions across those systems:
 
 ## The demo
 
-Ask both agents the same questions, on the same Azure OpenAI model, with the same system prompt (only the sentence about where answers come from differs). One agent asks the context engine, which has already ingested the five systems. The other reaches every system itself at question time. The [evals](#evaluation) score both against the same 50 questions.
+Ask both agents the same questions, on the same Azure OpenAI model, with the same system prompt (only the sentence about where answers come from differs). One agent asks the context engine, which has already ingested the five systems. The other reaches every system itself at question time. [Where the context engine helps](#where-the-context-engine-helps) walks through two questions where it makes the difference.
 
 ```mermaid
 flowchart LR
@@ -67,7 +67,7 @@ sequenceDiagram
 
 ## Layout
 
-Agents are grouped by language. The evals are shared, since every agent exposes the same chat contract.
+Agents are grouped by language, and every agent exposes the same chat contract.
 
 ```
 .
@@ -77,13 +77,7 @@ Agents are grouped by language. The evals are shared, since every agent exposes 
 │       ├── postgres/            Docker compose and setup scripts for the local Postgres
 │       └── tests/               Unit tests
 ├── hhm_management_agent/        Practice Management assistant in Python, backed by the context engine
-├── evals/
-│   ├── questions.json           50 questions with expected answers
-│   ├── run_evals.py             Asks each question and grades the answer
-│   └── results/                 Saved answers (gitignored)
-└── docs/superpowers/
-    ├── specs/                   Design of the RAG agent
-    └── plans/                   Implementation plan of the RAG agent
+└── assets/                      Diagrams used in this README
 ```
 
 | Path | What it is |
@@ -95,15 +89,12 @@ Agents are grouped by language. The evals are shared, since every agent exposes 
 | `hhm_hr_rag_agent/guards.bal` | Guards that keep the tools read-only |
 | `hhm_hr_rag_agent/README.md` | Setup, Postgres and vector store details |
 
-Design: [spec](docs/superpowers/specs/2026-12-09-hhm-rag-agent-design.md), [plan](docs/superpowers/plans/2026-12-09-hhm-rag-agent.md).
-
 ## Running
 
 Prerequisites:
 
 - Ballerina distribution 2201.14.x and a matching Java runtime
 - Docker, for the RAG agent's Postgres (pgvector image)
-- Python 3, for the evals (standard library only)
 - Access to the data sources, an Azure OpenAI chat deployment, and for the engine agent a context engine MCP endpoint
 
 Each package reads a `Config.toml` in its own directory. It is gitignored. Keys:
@@ -129,24 +120,68 @@ curl -s localhost:8000/chat -H 'Content-Type: application/json' \
   -d '{"session_id":"demo-1","message":"How much has Turnstone Hotels paid HHM, and for what?","context":{}}'
 ```
 
-## Evaluation
+## Where the context engine helps
 
-`evals/questions.json` has 50 questions. They were written only from the dataset by someone who had not seen either agent, so neither agent shaped them. Each has the sources it needs (some span two or three systems), a reference answer, and `mustContain` strings. Some questions have no answer in the data, and the agent should say so.
+For most single-record questions the two agents give the same answer. The gap shows when the answer is spread across many similar documents, or when it depends on who did what in a document rather than on what the document is about. Both examples below use only Google Drive. Neither answer is held in Postgres, Salesforce or the calendar, so the RAG agent's other tools can't help.
 
-`evals/run_evals.py` sends each question to `POST /chat` with a fresh session and grades by substring. An answer passes if it contains every `mustContain` string, or, for questions with no answer, if it says the information is not available. Day-month dates are normalised before matching.
+### How each agent reads Drive
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant R as RAG agent
+    participant V as pgvector (965 chunks)
+    participant C as Context engine agent
+    participant E as Context engine
+
+    Note over V: At startup: each PDF is cut into 800-character chunks and embedded
+    U->>R: question
+    R->>V: searchDocuments(query)
+    V-->>R: the 6 chunks whose embeddings are closest to the query
+    R-->>U: answer from those 6 chunks
+
+    Note over E: At ingestion: facts are extracted from every record as<br/>subject → relation → object, linked to the record they came from
+    U->>C: question
+    C->>E: get_context(question)
+    E->>E: finds the matching facts and follows links between records
+    E-->>C: answer + numbered statements + evidence
+    C-->>U: answer with sources
+```
+
+The RAG agent sees whatever ranks in the top 6 for its query and nothing else. If an answer needs more passages than that, or the right passage ranks lower, the answer comes back incomplete, and nothing in the results tells the agent anything is missing. The context engine has already turned each document into facts, so a question like "which X have date Y" becomes a lookup over those facts instead of a similarity ranking over text.
+
+### Example 1: an answer spread over many look-alike documents
+
+> Which engagements have their final presentation on December 21, 2026?
+
+The correct answer is six engagements: Burdock Garden Centres, Jasper Hardware, Lantern Home Stores, Mainsail Inns, Moorhen Solar and Vetch Builders. Each date is in the engagement's statement of work and again in its interim findings report.
+
+![Example 1: the RAG agent's top 6 passages include three statements of work with other dates; the context engine returns a "scheduled on 2026-12-21" fact for each of the six engagements](assets/example-1-final-presentations.svg)
+
+- **RAG agent:** lists two or three engagements and presents them as the full list. The search ranks passages by topic, and every statement of work is written from the same template, so the Foxtail, Pennyroyal and Millrace statements of work (final presentations on December 23, January 4 and January 5) rank alongside the correct ones and take up half the slots.
+- **Context engine agent:** lists all six, each backed by its statement of work.
+
+### Example 2: a person mentioned once, and someone else with the same first name
+
+> Which interim findings reports did Xavier Vance review?
+
+The correct answer is two reports: Foxtail Metalworks supply chain review (prepared by Rosalind Zeller) and Quill Removals procurement review (prepared by Cormac Park).
+
+![Example 2: the RAG agent's top 6 passages are dominated by Capstan Grocers documents written by Xavier Pham and Quill Removals meeting notes; the context engine returns "Xavier Vance reviewed" facts for both reports](assets/example-2-reviewer.svg)
+
+- **RAG agent:** sometimes finds only Quill Removals. "Reviewed by Xavier Vance" is a single line at the top of each report. Meanwhile Xavier Pham, a different person, prepared the Capstan Grocers report and wrote its meeting notes, and those passages outrank the Foxtail report. Whether Foxtail makes the top 6 depends on how the agent words its search.
+- **Context engine agent:** returns `Xavier Vance → reviewed → …` for both reports, along with who prepared each one, every time.
+
+### Try it
+
+Run both agents (see [Running](#running)) and ask each the same question:
 
 ```
-python3 evals/run_evals.py                                       # engine agent, port 8000
-python3 evals/run_evals.py --url http://localhost:8001/chat      # RAG agent
-python3 evals/run_evals.py --only cross,cal-01 --parallel 5      # subset, 5 at a time
+for port in 8000 8001; do
+  curl -s localhost:$port/chat -H 'Content-Type: application/json' \
+    -d '{"session_id":"demo-'$port'","message":"Which engagements have their final presentation on December 21, 2026?","context":{}}' \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["response"])'
+done
 ```
 
-| Option | Meaning |
-| --- | --- |
-| `--url` | Chat endpoint (default `http://localhost:8000/chat`) |
-| `--only` | Comma-separated question ids or id prefixes |
-| `--parallel` | Concurrent requests (default 3) |
-| `--timeout` | Seconds per question (default 300) |
-| `--questions` | Alternative questions file |
-
-Per-question answers are written to `evals/results/<timestamp>.json` (gitignored). The script exits non-zero if any question does not pass.
+The RAG passages in the diagrams come from running the search with the question text. The agent writes its own search query, so its 6 passages can differ slightly from run to run.

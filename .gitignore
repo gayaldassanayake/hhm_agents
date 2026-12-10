@@ -1,5 +1,6 @@
 Config.toml
 target/
-evals/results/
+evals/
+docs/
 __pycache__/
 .DS_Store

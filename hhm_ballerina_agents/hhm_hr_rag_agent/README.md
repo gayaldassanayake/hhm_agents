@@ -59,12 +59,6 @@ bal run
 
 Syncs the Drive PDFs into the vector store, then serves `POST http://localhost:8001/chat`. On each start the agent lists the PDFs in the Drive folder tree and compares them with `rag.indexed_files`: new files are indexed, files whose modified time, name or folder changed are re-indexed, files gone from Drive are removed, and the rest are skipped. A file is recorded only after its chunks are stored, so a PDF that fails is skipped with a warning and retried on the next start. Up to 4 PDFs are indexed concurrently, each embedded in one batch. The log ends the sync with `Synced documents: N added, N updated, N removed, N unchanged, N failed (M chunks total)`. If Drive cannot be listed, the agent serves the existing index with a warning; with an empty index it fails to start. Needs the Drive settings in `Config.toml` and the vector store setup above.
 
-## Evals
-
-```
-python3 evals/run_evals.py --url http://localhost:8001/chat
-```
-
 ## Id linking findings
 
 The link SQL had 741 statements: 150 Account id swaps in `transactions`, 150 in `consultants.client_ids`, and 441 Opportunity id swaps. After applying it, no placeholder ids remain (0 rows in `transactions` with a placeholder client or opportunity id, 0 `consultants.client_ids` entries with a placeholder). Org check (`postgres/check_org_duplicates.py`): the org holds exactly 150 Accounts matching the dataset's 150 names, with 0 duplicate Account names, 0 duplicate Opportunity names within an Account, and 441 Opportunities with 441 distinct names (0 collisions across Accounts). The link SQL is therefore unambiguous.
