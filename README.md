@@ -207,7 +207,7 @@ Click **Create and deploy**. The platform builds the package from `main` and dep
 
 ### 7. Try it in the console
 
-Open **Try it** and ask a question, for example the one from [Example 1](#example-1-an-answer-spread-over-many-look-alike-documents). The engine agent takes one to two minutes on questions that span many records. Each run then shows up under **Observability → Traces**, including the `get_context` call.
+Open **Try it** and ask a question. A simple one such as *How many days of annual leave do HHM employees get?* comes back in a few seconds with its source (the Leave policy). Questions that span many records, like the one in [Example 1](#example-1-an-answer-spread-over-many-look-alike-documents), take one to two minutes. Each run then shows up under **Observability → Traces**, including the `get_context` call.
 
 ![Try it](assets/deploy/10-try-it.jpg)
 
