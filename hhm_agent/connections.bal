@@ -2,15 +2,15 @@ import ballerina/ai;
 import ballerina/mcp.v2 as mcp;
 import ballerinax/ai.azure;
 
-configurable string hmmContextEngineUrl = ?;
-configurable string hmmContextEngineToken = ?;
+configurable string hhmContextEngineUrl = ?;
+configurable string hhmContextEngineToken = ?;
 
-isolated class HmmContextEngineToolkit {
+isolated class HhmContextEngineToolkit {
     *ai:McpBaseToolKit;
     private final mcp:StreamableHttpClient mcpClient;
     private final readonly & ai:ToolConfig[] tools;
 
-    public isolated function init(string serverUrl, mcp:Implementation info = {name: "hmm-context-engine", version: "1.0.0"},
+    public isolated function init(string serverUrl, mcp:Implementation info = {name: "hhm-context-engine", version: "1.0.0"},
             *mcp:StreamableHttpClientConfig config) returns ai:Error? {
         do {
             self.mcpClient = check new mcp:StreamableHttpClient(serverUrl, config);
@@ -32,5 +32,5 @@ final azure:OpenAiModelProvider azureOpenAiModelProvider = check new (azureOpenA
         azureOpenAiDeploymentId, azureOpenAiApiVersion == "" ? () : azureOpenAiApiVersion,
         apiType = azureOpenAiApiType);
 
-final HmmContextEngineToolkit hmmContextEngineToolkit = check new (hmmContextEngineUrl,
-        protocolMode = "legacy", httpConfig = {auth: {token: hmmContextEngineToken}, timeout: 120});
+final HhmContextEngineToolkit hhmContextEngineToolkit = check new (hhmContextEngineUrl,
+        protocolMode = "legacy", httpConfig = {auth: {token: hhmContextEngineToken}, timeout: 120});

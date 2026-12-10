@@ -1,9 +1,9 @@
 [package]
 org = "gayaldassanayake"
-name = "hmm_agent"
+name = "hhm_agent"
 version = "0.1.0"
 distribution = "2201.14.1"
-title = "HMM Agent"
+title = "HHM Agent"
 
 [build-options]
 sticky = true

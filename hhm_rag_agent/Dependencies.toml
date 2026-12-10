@@ -9,9 +9,30 @@ distribution-version = "2201.14.0"
 
 [[package]]
 org = "ballerina"
-name = "ai"
-version = "1.17.0"
+name = "a2a"
+version = "1.0.0"
 dependencies = [
+	{org = "ballerina", name = "auth"},
+	{org = "ballerina", name = "http"},
+	{org = "ballerina", name = "jballerina.java"},
+	{org = "ballerina", name = "jwt"},
+	{org = "ballerina", name = "lang.array"},
+	{org = "ballerina", name = "lang.runtime"},
+	{org = "ballerina", name = "log"},
+	{org = "ballerina", name = "oauth2"},
+	{org = "ballerina", name = "otel"},
+	{org = "ballerina", name = "time"},
+	{org = "ballerina", name = "url"},
+	{org = "ballerina", name = "uuid"},
+	{org = "ballerinai", name = "observe"}
+]
+
+[[package]]
+org = "ballerina"
+name = "ai"
+version = "1.18.0"
+dependencies = [
+	{org = "ballerina", name = "a2a"},
 	{org = "ballerina", name = "cache"},
 	{org = "ballerina", name = "constraint"},
 	{org = "ballerina", name = "crypto"},
@@ -126,7 +147,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "http"
-version = "2.18.2"
+version = "2.18.3"
 dependencies = [
 	{org = "ballerina", name = "auth"},
 	{org = "ballerina", name = "cache"},
@@ -456,7 +477,7 @@ modules = [
 [[package]]
 org = "ballerina"
 name = "url"
-version = "2.6.5"
+version = "2.6.6"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
 ]
@@ -617,13 +638,14 @@ dependencies = [
 [[package]]
 org = "ballerinax"
 name = "cdc"
-version = "1.4.2"
+version = "1.5.0"
 dependencies = [
 	{org = "ballerina", name = "crypto"},
 	{org = "ballerina", name = "data.jsondata"},
 	{org = "ballerina", name = "io"},
 	{org = "ballerina", name = "jballerina.java"},
 	{org = "ballerina", name = "log"},
+	{org = "ballerina", name = "otel"},
 	{org = "ballerinai", name = "observe"}
 ]
 
@@ -714,7 +736,7 @@ modules = [
 
 [[package]]
 org = "gayaldassanayake"
-name = "hmm_rag_agent"
+name = "hhm_rag_agent"
 version = "0.1.0"
 dependencies = [
 	{org = "ballerina", name = "ai"},
@@ -739,6 +761,6 @@ dependencies = [
 	{org = "ballerinax", name = "salesforce"}
 ]
 modules = [
-	{org = "gayaldassanayake", packageName = "hmm_rag_agent", moduleName = "hmm_rag_agent"}
+	{org = "gayaldassanayake", packageName = "hhm_rag_agent", moduleName = "hhm_rag_agent"}
 ]
 

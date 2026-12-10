@@ -1,9 +1,9 @@
 [package]
 org = "gayaldassanayake"
-name = "hmm_rag_agent"
+name = "hhm_rag_agent"
 version = "0.1.0"
 distribution = "2201.14.1"
-title = "HMM RAG Agent"
+title = "HHM RAG Agent"
 
 [build-options]
 sticky = true

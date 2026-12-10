@@ -557,7 +557,7 @@ modules = [
 
 [[package]]
 org = "gayaldassanayake"
-name = "hmm_agent"
+name = "hhm_agent"
 version = "0.1.0"
 dependencies = [
 	{org = "ballerina", name = "ai"},
@@ -571,6 +571,6 @@ dependencies = [
 	{org = "ballerinax", name = "idetraceprovider"}
 ]
 modules = [
-	{org = "gayaldassanayake", packageName = "hmm_agent", moduleName = "hmm_agent"}
+	{org = "gayaldassanayake", packageName = "hhm_agent", moduleName = "hhm_agent"}
 ]
 

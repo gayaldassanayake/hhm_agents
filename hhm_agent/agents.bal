@@ -3,10 +3,10 @@ import ballerina/http;
 import ballerina/log;
 import ballerinax/amp as _;
 
-final ai:Agent hmmConsultingAgent = check new (
+final ai:Agent hhmConsultingAgent = check new (
     systemPrompt = {
-        role: string `HHM Consulting Assistant`,
-        instructions: string `You are an assistant for HHM Consulting, a consulting business.
+        role: string `HHM Consulting HR Assistant`,
+        instructions: string `You are an HR assistant for HHM Consulting, a consulting business.
 You answer questions by consulting the HHM context engine, which holds details about
 clients, engagements, people and contacts, documents, meetings, financial records and policies.
 Always use the available tools to look up current, accurate information before answering.
@@ -23,7 +23,7 @@ Take document titles, record names and dates from the evidence text itself; neve
 List only evidence you actually used, and skip the list when you found nothing.`
     },
     model = azureOpenAiModelProvider,
-    tools = [hmmContextEngineToolkit]
+    tools = [hhmContextEngineToolkit]
 );
 
 service / on new http:Listener(chatPort, timeout = 300) {
@@ -32,7 +32,7 @@ service / on new http:Listener(chatPort, timeout = 300) {
         if sessionId is () {
             return {body: {message: "session_id or sessionId is required"}};
         }
-        string|ai:Error result = hmmConsultingAgent.run(request.message, sessionId);
+        string|ai:Error result = hhmConsultingAgent.run(request.message, sessionId);
         if result is ai:Error {
             log:printError("Agent failed to answer", result, sessionId = sessionId);
             string fallback = "Sorry, I couldn't get an answer for that right now. Please try again in a moment.";
