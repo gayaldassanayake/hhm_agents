@@ -13,7 +13,7 @@ This repo holds HR assistants for HHM that answer questions across those systems
 
 ## The demo
 
-Ask both agents the same questions, on the same Azure OpenAI model, with the same HR assistant role. One agent asks the context engine. The other wires every source itself. The [evals](#evaluation) score both against the same 50 questions.
+Ask both agents the same questions, on the same Azure OpenAI model, with the same system prompt (only the sentence about where answers come from differs). One agent asks the context engine, which has already ingested the five systems. The other reaches every system itself at question time. The [evals](#evaluation) score both against the same 50 questions.
 
 ```mermaid
 flowchart LR
@@ -27,11 +27,11 @@ flowchart LR
         A2 --> T4[Employee query]
         A2 --> T5[Calendar listing]
     end
-    E --> SF[(Salesforce)]
-    E --> PG[(PostgreSQL)]
-    E --> SSF[(SAP SuccessFactors)]
-    E --> GD[(Google Drive)]
-    E --> GC[(Google Calendar)]
+    SF[(Salesforce)] -. ingested .-> E
+    PG[(PostgreSQL)] -. ingested .-> E
+    SSF[(SAP SuccessFactors)] -. ingested .-> E
+    GD[(Google Drive)] -. ingested .-> E
+    GC[(Google Calendar)] -. ingested .-> E
     T1 --> VS[(pgvector index of Drive PDFs)]
     VS -. "synced on start" .-> GD
     T2 --> SF
@@ -51,17 +51,17 @@ sequenceDiagram
     Note over U,S: hhm_hr_agent
     U->>A: POST /chat
     A->>X: get_context(question)
-    X->>S: resolves across Salesforce, PostgreSQL, SuccessFactors
-    X-->>A: answer with numbered evidence
+    X->>X: searches what it ingested from Salesforce, PostgreSQL, SuccessFactors
+    X-->>A: statements with numbered evidence
     A-->>U: answer with a Sources list
 
     Note over U,S: hhm_hr_rag_agent
     U->>A: POST /chat
-    A->>S: querySalesforce (SOQL): accounts and contacts
-    A->>S: queryPayments (SQL): consultants on the account
-    A->>S: queryEmployees (OData): join dates
-    A->>A: join the results by hand
-    A-->>U: answer
+    A->>S: querySalesforce (SOQL): the account's Id
+    A->>S: queryPayments (SQL): consultants whose client_ids include it
+    A->>S: queryEmployees (OData): their start dates
+    A->>A: the model joins the results
+    A-->>U: answer with a Sources list
 ```
 
 ## Layout
