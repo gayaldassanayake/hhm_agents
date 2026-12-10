@@ -15,11 +15,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 NO_ANSWER = re.compile(
-    r"could(?: not|n't) find|do(?: not|n't) have|no (?:information|record|data|details)|"
+    r"could(?: not|n['’]t) find|do(?: not|n['’]t) have|no (?:information|record|data|details)|"
     r"not (?:available|able to find|found|in the (?:records|data))|insufficient|unable to find|no evidence",
     re.I,
 )
 FAILED_RUN = "Sorry, I couldn't get an answer"
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+DAY_FIRST = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)? ({MONTHS})\b", re.I)
 
 
 def ask(url, question, timeout):
@@ -43,7 +45,7 @@ def grade(case, answer, error):
         return "ERROR", "agent run failed (see agent log)"
     if case.get("expectNoAnswer"):
         return ("PASS", "") if NO_ANSWER.search(answer) else ("FAIL", "expected a 'no information' answer")
-    flat = answer.lower().replace(",", "")
+    flat = DAY_FIRST.sub(r"\2 \1", answer).lower().replace(",", "")
     missing = [m for m in case["mustContain"] if m.lower().replace(",", "") not in flat]
     return ("PASS", "") if not missing else ("FAIL", "missing: " + ", ".join(missing))
 
