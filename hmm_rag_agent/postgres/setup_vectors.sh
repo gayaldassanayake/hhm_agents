@@ -26,6 +26,7 @@ BEGIN
 END
 \$\$;
 ALTER ROLE hhm_indexer PASSWORD '$INDEXER_PASSWORD';
+ALTER ROLE hhm_indexer SET search_path = rag, public;
 CREATE SCHEMA IF NOT EXISTS rag AUTHORIZATION hhm_indexer;
 GRANT CONNECT ON DATABASE hhm TO hhm_indexer;
 REVOKE ALL ON SCHEMA rag FROM PUBLIC;
