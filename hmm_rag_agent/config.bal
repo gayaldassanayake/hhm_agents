@@ -19,6 +19,8 @@ configurable int postgresPort = 5434;
 configurable string postgresDatabase = "hhm";
 configurable string postgresUser = "hhm_reader";
 configurable string postgresPassword = ?;
+configurable string vectorStoreUser = "hhm_indexer";
+configurable string vectorStorePassword = ?;
 
 configurable string sfApiHost = ?;
 configurable string sfCompanyId = ?;
