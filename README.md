@@ -197,6 +197,10 @@ Click **Create and deploy**. The platform builds the package from `main` and dep
 
 ![Build page](assets/deploy/08-build.jpg)
 
+**Details** on a build shows its stages (Initiated, Triggered, Build execution, Build workflow, Workload update) and the build log. The first build takes about seven minutes, most of it resolving Ballerina dependencies.
+
+![Build details](assets/deploy/08b-build-details.jpg)
+
 - **Deploy** shows the environment. Once **Deployment Status** reads **Deployed**, the agent is live. **Configurations and Secrets → Configure** is where you change the environment variables later (redeploy afterwards), and it shows the defaults the platform applies: CORS on, API key authentication, tracing on.
 
 ![Deploy page](assets/deploy/09-deploy.jpg)
