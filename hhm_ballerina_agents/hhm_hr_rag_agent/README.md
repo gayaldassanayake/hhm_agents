@@ -1,4 +1,4 @@
-# HHM RAG Agent
+# HHM HR RAG Agent
 
 Answers questions from the source systems directly, with no context engine. A Ballerina AI agent (Azure OpenAI) serves `POST /chat` on `chatPort` and calls read-only tools: SOQL against Salesforce, SQL against the local Postgres payments database, OData against SAP SuccessFactors, Google Calendar event listing, and retrieval over the Google Drive PDFs, indexed into pgvector in the same Postgres and synced with Drive at startup. It is a baseline for comparing against the context engine, so the tools only expose what the source systems themselves hold.
 
@@ -8,7 +8,7 @@ Answers questions from the source systems directly, with no context engine. A Ba
 
 | Group | Keys |
 | --- | --- |
-| Azure OpenAI chat | `azureOpenAiServiceUrl`, `azureOpenAiApiKey`, `azureOpenAiDeploymentId`, `azureOpenAiApiVersion`, `azureOpenAiApiType` (`"responses"` for reasoning models, as in `hhm_agent`) |
+| Azure OpenAI chat | `azureOpenAiServiceUrl`, `azureOpenAiApiKey`, `azureOpenAiDeploymentId`, `azureOpenAiApiVersion`, `azureOpenAiApiType` (`"responses"` for reasoning models, as in `hhm_hr_agent`) |
 | Azure OpenAI embeddings | `azureEmbeddingDeploymentId`, `azureEmbeddingApiVersion` |
 | Postgres | `postgresHost`, `postgresPort`, `postgresDatabase`, `postgresUser`, `postgresPassword` |
 | Vector store (role `hhm_indexer`, schema `rag`) | `vectorStoreUser` (default `hhm_indexer`), `vectorStorePassword` |
@@ -73,7 +73,7 @@ The link SQL had 741 statements: 150 Account id swaps in `transactions`, 150 in 
 
 Two runs of `evals/run_evals.py` per agent, same Azure chat model. The RAG agent indexed 113 Drive documents as 965 chunks at startup (about 12 minutes; one document skipped because its embedding failed). Its calendar was not configured: the Google account behind the configured token does not hold the HHM appointments, so the `cal-*` questions could not be answered by it.
 
-RAG 3 and 4 (2026-12-10) ran after the calendar was configured, with the calendar tool searching every calendar on the account and HTTP retries on the Drive and embedding clients. The network was unstable that day: indexing took about 1 h 52 min, three documents were skipped after failed embeddings (110 documents, 922 chunks), and every ERROR in those runs is a dropped connection to the Azure chat model (`hhm_agent` has the same model client, with no retries).
+RAG 3 and 4 (2026-12-10) ran after the calendar was configured, with the calendar tool searching every calendar on the account and HTTP retries on the Drive and embedding clients. The network was unstable that day: indexing took about 1 h 52 min, three documents were skipped after failed embeddings (110 documents, 922 chunks), and every ERROR in those runs is a dropped connection to the Azure chat model (`hhm_hr_agent` has the same model client, with no retries).
 
 | Question | RAG 1 | RAG 2 | RAG 3 | RAG 4 | Engine 1 | Engine 2 |
 |---|---|---|---|---|---|---|

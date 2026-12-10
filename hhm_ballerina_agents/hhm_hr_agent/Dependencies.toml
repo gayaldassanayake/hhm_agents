@@ -140,9 +140,6 @@ dependencies = [
 	{org = "ballerina", name = "os"},
 	{org = "ballerina", name = "time"}
 ]
-modules = [
-	{org = "ballerina", packageName = "file", moduleName = "file"}
-]
 
 [[package]]
 org = "ballerina"
@@ -185,9 +182,6 @@ dependencies = [
 	{org = "ballerina", name = "jballerina.java"},
 	{org = "ballerina", name = "lang.value"}
 ]
-modules = [
-	{org = "ballerina", packageName = "io", moduleName = "io"}
-]
 
 [[package]]
 org = "ballerina"
@@ -229,32 +223,7 @@ dependencies = [
 
 [[package]]
 org = "ballerina"
-name = "lang.boolean"
-version = "0.0.0"
-dependencies = [
-	{org = "ballerina", name = "jballerina.java"}
-]
-
-[[package]]
-org = "ballerina"
 name = "lang.decimal"
-version = "0.0.0"
-dependencies = [
-	{org = "ballerina", name = "jballerina.java"}
-]
-
-[[package]]
-org = "ballerina"
-name = "lang.error"
-version = "0.0.0"
-scope = "testOnly"
-dependencies = [
-	{org = "ballerina", name = "jballerina.java"}
-]
-
-[[package]]
-org = "ballerina"
-name = "lang.float"
 version = "0.0.0"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
@@ -282,9 +251,6 @@ version = "0.0.0"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
 ]
-modules = [
-	{org = "ballerina", packageName = "lang.regexp", moduleName = "lang.regexp"}
-]
 
 [[package]]
 org = "ballerina"
@@ -292,9 +258,6 @@ name = "lang.runtime"
 version = "0.0.0"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
-]
-modules = [
-	{org = "ballerina", packageName = "lang.runtime", moduleName = "lang.runtime"}
 ]
 
 [[package]]
@@ -309,14 +272,6 @@ dependencies = [
 [[package]]
 org = "ballerina"
 name = "lang.value"
-version = "0.0.0"
-dependencies = [
-	{org = "ballerina", name = "jballerina.java"}
-]
-
-[[package]]
-org = "ballerina"
-name = "lang.xml"
 version = "0.0.0"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
@@ -358,6 +313,10 @@ dependencies = [
 	{org = "ballerina", name = "time"},
 	{org = "ballerina", name = "url"},
 	{org = "ballerina", name = "uuid"}
+]
+modules = [
+	{org = "ballerina", packageName = "mcp", moduleName = "mcp"},
+	{org = "ballerina", packageName = "mcp", moduleName = "mcp.v2"}
 ]
 
 [[package]]
@@ -427,20 +386,6 @@ dependencies = [
 
 [[package]]
 org = "ballerina"
-name = "sql"
-version = "1.19.0"
-dependencies = [
-	{org = "ballerina", name = "io"},
-	{org = "ballerina", name = "jballerina.java"},
-	{org = "ballerina", name = "lang.object"},
-	{org = "ballerina", name = "time"}
-]
-modules = [
-	{org = "ballerina", packageName = "sql", moduleName = "sql"}
-]
-
-[[package]]
-org = "ballerina"
 name = "task"
 version = "2.11.4"
 dependencies = [
@@ -451,27 +396,10 @@ dependencies = [
 
 [[package]]
 org = "ballerina"
-name = "test"
-version = "0.0.0"
-scope = "testOnly"
-dependencies = [
-	{org = "ballerina", name = "jballerina.java"},
-	{org = "ballerina", name = "lang.array"},
-	{org = "ballerina", name = "lang.error"}
-]
-modules = [
-	{org = "ballerina", packageName = "test", moduleName = "test"}
-]
-
-[[package]]
-org = "ballerina"
 name = "time"
 version = "2.9.0"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
-]
-modules = [
-	{org = "ballerina", packageName = "time", moduleName = "time"}
 ]
 
 [[package]]
@@ -480,9 +408,6 @@ name = "url"
 version = "2.6.6"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
-]
-modules = [
-	{org = "ballerina", packageName = "url", moduleName = "url"}
 ]
 
 [[package]]
@@ -537,23 +462,6 @@ dependencies = [
 modules = [
 	{org = "ballerinax", packageName = "ai.azure", moduleName = "ai.azure"},
 	{org = "ballerinax", packageName = "ai.azure", moduleName = "ai.azure.identity"}
-]
-
-[[package]]
-org = "ballerinax"
-name = "ai.pgvector"
-version = "1.0.6"
-dependencies = [
-	{org = "ballerina", name = "ai"},
-	{org = "ballerina", name = "lang.regexp"},
-	{org = "ballerina", name = "sql"},
-	{org = "ballerina", name = "time"},
-	{org = "ballerina", name = "uuid"},
-	{org = "ballerinax", name = "postgresql"},
-	{org = "ballerinax", name = "postgresql.driver"}
-]
-modules = [
-	{org = "ballerinax", packageName = "ai.pgvector", moduleName = "ai.pgvector"}
 ]
 
 [[package]]
@@ -637,130 +545,32 @@ dependencies = [
 
 [[package]]
 org = "ballerinax"
-name = "cdc"
-version = "1.5.0"
+name = "idetraceprovider"
+version = "0.10.0"
 dependencies = [
-	{org = "ballerina", name = "crypto"},
-	{org = "ballerina", name = "data.jsondata"},
-	{org = "ballerina", name = "io"},
 	{org = "ballerina", name = "jballerina.java"},
-	{org = "ballerina", name = "log"},
-	{org = "ballerina", name = "otel"},
-	{org = "ballerinai", name = "observe"}
-]
-
-[[package]]
-org = "ballerinax"
-name = "client.config"
-version = "1.0.1"
-dependencies = [
-	{org = "ballerina", name = "http"},
-	{org = "ballerina", name = "oauth2"}
-]
-
-[[package]]
-org = "ballerinax"
-name = "googleapis.drive"
-version = "3.5.0"
-dependencies = [
-	{org = "ballerina", name = "file"},
-	{org = "ballerina", name = "http"},
-	{org = "ballerina", name = "io"},
-	{org = "ballerina", name = "log"},
-	{org = "ballerina", name = "os"},
-	{org = "ballerina", name = "url"},
-	{org = "ballerinai", name = "observe"},
-	{org = "ballerinax", name = "client.config"}
+	{org = "ballerina", name = "observe"}
 ]
 modules = [
-	{org = "ballerinax", packageName = "googleapis.drive", moduleName = "googleapis.drive"}
-]
-
-[[package]]
-org = "ballerinax"
-name = "postgresql"
-version = "1.19.2"
-dependencies = [
-	{org = "ballerina", name = "crypto"},
-	{org = "ballerina", name = "io"},
-	{org = "ballerina", name = "jballerina.java"},
-	{org = "ballerina", name = "sql"},
-	{org = "ballerina", name = "time"},
-	{org = "ballerinax", name = "cdc"}
-]
-modules = [
-	{org = "ballerinax", packageName = "postgresql", moduleName = "postgresql"}
-]
-
-[[package]]
-org = "ballerinax"
-name = "postgresql.driver"
-version = "1.7.0"
-modules = [
-	{org = "ballerinax", packageName = "postgresql.driver", moduleName = "postgresql.driver"}
-]
-
-[[package]]
-org = "ballerinax"
-name = "salesforce"
-version = "8.7.3"
-dependencies = [
-	{org = "ballerina", name = "crypto"},
-	{org = "ballerina", name = "http"},
-	{org = "ballerina", name = "io"},
-	{org = "ballerina", name = "jballerina.java"},
-	{org = "ballerina", name = "lang.boolean"},
-	{org = "ballerina", name = "lang.float"},
-	{org = "ballerina", name = "lang.int"},
-	{org = "ballerina", name = "lang.runtime"},
-	{org = "ballerina", name = "lang.string"},
-	{org = "ballerina", name = "lang.xml"},
-	{org = "ballerina", name = "log"},
-	{org = "ballerina", name = "oauth2"},
-	{org = "ballerina", name = "os"},
-	{org = "ballerina", name = "task"},
-	{org = "ballerina", name = "time"},
-	{org = "ballerina", name = "url"},
-	{org = "ballerina", name = "uuid"},
-	{org = "ballerinai", name = "observe"}
-]
-modules = [
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce"},
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce.apex"},
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce.bulk"},
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce.bulkv2"},
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce.soap"},
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce.types"},
-	{org = "ballerinax", packageName = "salesforce", moduleName = "salesforce.utils"}
+	{org = "ballerinax", packageName = "idetraceprovider", moduleName = "idetraceprovider"}
 ]
 
 [[package]]
 org = "gayaldassanayake"
-name = "hhm_rag_agent"
+name = "hhm_hr_agent"
 version = "0.1.0"
 dependencies = [
 	{org = "ballerina", name = "ai"},
-	{org = "ballerina", name = "file"},
 	{org = "ballerina", name = "http"},
-	{org = "ballerina", name = "io"},
-	{org = "ballerina", name = "lang.regexp"},
-	{org = "ballerina", name = "lang.runtime"},
 	{org = "ballerina", name = "log"},
+	{org = "ballerina", name = "mcp"},
 	{org = "ballerina", name = "otel"},
-	{org = "ballerina", name = "sql"},
-	{org = "ballerina", name = "test"},
-	{org = "ballerina", name = "time"},
-	{org = "ballerina", name = "url"},
 	{org = "ballerinai", name = "observe"},
 	{org = "ballerinax", name = "ai.azure"},
-	{org = "ballerinax", name = "ai.pgvector"},
 	{org = "ballerinax", name = "amp"},
-	{org = "ballerinax", name = "googleapis.drive"},
-	{org = "ballerinax", name = "postgresql"},
-	{org = "ballerinax", name = "postgresql.driver"},
-	{org = "ballerinax", name = "salesforce"}
+	{org = "ballerinax", name = "idetraceprovider"}
 ]
 modules = [
-	{org = "gayaldassanayake", packageName = "hhm_rag_agent", moduleName = "hhm_rag_agent"}
+	{org = "gayaldassanayake", packageName = "hhm_hr_agent", moduleName = "hhm_hr_agent"}
 ]
 

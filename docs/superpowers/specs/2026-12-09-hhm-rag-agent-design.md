@@ -4,11 +4,11 @@ Date: 2026-12-09
 
 ## Why
 
-`hhm_agent` answers HHM Consulting questions through the context engine (one MCP tool, `get_context`). We want to know whether the engine beats what a developer would build without it. This design is that second agent: same questions, same model, but it reads the source systems itself, with an in-memory vector store for documents. Both agents are scored with the same eval set and runner. There is no preferred winner; the goal is an honest comparison.
+`hhm_hr_agent` answers HHM Consulting questions through the context engine (one MCP tool, `get_context`). We want to know whether the engine beats what a developer would build without it. This design is that second agent: same questions, same model, but it reads the source systems itself, with an in-memory vector store for documents. Both agents are scored with the same eval set and runner. There is no preferred winner; the goal is an honest comparison.
 
 ## Goals
 
-- A second chat agent, `hhm_rag_agent`, that answers the same kinds of questions as `hhm_agent` without the context engine.
+- A second chat agent, `hhm_hr_rag_agent`, that answers the same kinds of questions as `hhm_hr_agent` without the context engine.
 - Built to the bar of "a competent developer, a day or two, Ballerina's standard pieces". Not tuned to the 18 eval questions.
 - Scored by the existing `evals/run_evals.py` and `evals/questions.json`, unchanged except for `--url`.
 
@@ -16,13 +16,13 @@ Date: 2026-12-09
 
 - Cloud or Agent Manager deployment, tracing, gateway auth. Local runs only.
 - Freshness beyond start-up. Decided 2026-12-10: the Drive PDFs are indexed into pgvector in the local Postgres (schema `rag`) and synced against Drive on every start (new, changed and removed files); there is no re-sync while the agent runs.
-- Changes to `hhm_agent`.
+- Changes to `hhm_hr_agent`.
 
 ## Anti-goals (a failure even if it works)
 
 - Hand-tuning to the eval set: question-specific tools, prompts that mention eval answers or entities, few-shot examples copied from `questions.json`.
 - Handicapping it: deliberately weak prompts, tiny retrieval, or tools that cannot reach data the engine could reach.
-- Using a different chat model or settings from `hhm_agent`, which would confound the comparison.
+- Using a different chat model or settings from `hhm_hr_agent`, which would confound the comparison.
 
 ## Data (what the engine was given)
 
@@ -41,7 +41,7 @@ The user has working connection credentials for Salesforce, SuccessFactors, Driv
 ## How it works
 
 ```
-POST /chat ─▶ hhm_rag_agent (ai:Agent, Azure OpenAI chat model, same as hhm_agent)
+POST /chat ─▶ hhm_hr_rag_agent (ai:Agent, Azure OpenAI chat model, same as hhm_hr_agent)
                  ├─ searchDocuments(query)          ─▶ in-memory vector store (Drive PDFs, embedded at startup)
                  ├─ querySalesforce(soql)           ─▶ Salesforce (read-only SOQL)
                  ├─ queryPayments(sql)              ─▶ local Postgres (read-only SQL)
@@ -51,9 +51,9 @@ POST /chat ─▶ hhm_rag_agent (ai:Agent, Azure OpenAI chat model, same as hhm_
 
 ### Project layout
 
-- New package `hhm_rag_agent/` in the existing Ballerina workspace (add it to `packages` in the root `Ballerina.toml`), same distribution as `hhm_agent` (2201.14.1).
+- New package `hhm_hr_rag_agent/` in the existing Ballerina workspace (add it to `packages` in the root `Ballerina.toml`), same distribution as `hhm_hr_agent` (2201.14.1).
 - Own gitignored `Config.toml`. Secrets never committed (the repo is public).
-- `docker-compose.yml` (or a short script) under `hhm_rag_agent/` that starts `postgres:16` and loads the full-scale dump. Setup steps in a short README in that package.
+- `docker-compose.yml` (or a short script) under `hhm_hr_rag_agent/` that starts `postgres:16` and loads the full-scale dump. Setup steps in a short README in that package.
 
 ### Postgres ID linking
 
@@ -63,11 +63,11 @@ The org holds both the story and full-scale sets, and they share some names. Bef
 
 ### Chat contract
 
-Same as `hhm_agent`, so the eval runner works unchanged: `POST /chat` with `{session_id, message, context}`, reply `{response}`. Default port 8001 so both agents can run at once. Listener timeout 300 s. Same friendly error reply on agent failure (the runner treats `Sorry, I couldn't get an answer` as ERROR). Per-session memory as in `hhm_agent` (default short-term memory).
+Same as `hhm_hr_agent`, so the eval runner works unchanged: `POST /chat` with `{session_id, message, context}`, reply `{response}`. Default port 8001 so both agents can run at once. Listener timeout 300 s. Same friendly error reply on agent failure (the runner treats `Sorry, I couldn't get an answer` as ERROR). Per-session memory as in `hhm_hr_agent` (default short-term memory).
 
 ### Model and embeddings
 
-- Chat: `ballerinax/ai.azure` `OpenAiModelProvider`, same configurables and values as `hhm_agent` (service URL, key, deployment, API version, `apiType = responses`).
+- Chat: `ballerinax/ai.azure` `OpenAiModelProvider`, same configurables and values as `hhm_hr_agent` (service URL, key, deployment, API version, `apiType = responses`).
 - Embeddings: `ballerinax/ai.azure` `EmbeddingProvider` with the user's `text-embedding-3-small` deployment on the same Azure resource.
 
 ### Documents (vector store)
@@ -90,14 +90,14 @@ Results are trimmed to a sensible size so one tool call cannot overflow the cont
 
 ### System prompt
 
-The same prompt as `hhm_agent`, line for line, with only the context-engine wording replaced by "HHM's systems through the available tools" and the same citation examples. No map of which system holds what, no hints on how ids link across systems, no as-of date: the tool descriptions and the dataset's own schema comments are the only guidance (decided 2026-12-10 for a fair comparison). Nothing specific to eval questions.
+The same prompt as `hhm_hr_agent`, line for line, with only the context-engine wording replaced by "HHM's systems through the available tools" and the same citation examples. No map of which system holds what, no hints on how ids link across systems, no as-of date: the tool descriptions and the dataset's own schema comments are the only guidance (decided 2026-12-10 for a fair comparison). Nothing specific to eval questions.
 
 ## Evaluation
 
-1. Start Postgres, then `hhm_rag_agent` (it indexes Drive at startup and logs how many chunks it stored).
+1. Start Postgres, then `hhm_hr_rag_agent` (it indexes Drive at startup and logs how many chunks it stored).
 2. `python3 evals/run_evals.py --url http://localhost:8001/chat`.
 3. Run each agent twice and compare pass counts and seconds per question (what the runner already records). No token or tool-call logging for now (call made in design; easy to add later).
-4. Compare with `hhm_agent` runs from the same day. Note that eval grading is substring-based, and the answer-quality notes from earlier runs (for example SuccessFactors gaps in the engine) apply.
+4. Compare with `hhm_hr_agent` runs from the same day. Note that eval grading is substring-based, and the answer-quality notes from earlier runs (for example SuccessFactors gaps in the engine) apply.
 
 ## Decided
 
@@ -111,9 +111,9 @@ The same prompt as `hhm_agent`, line for line, with only the context-engine word
 
 ## Calls made in design (check these)
 
-- Port 8001, same chat contract and error reply as `hhm_agent`.
+- Port 8001, same chat contract and error reply as `hhm_hr_agent`.
 - Generic SQL/SOQL/OData/calendar tools rather than narrow ones; Drive read through the API at startup.
-- System prompt mirrors `hhm_agent`'s (2026-12-10; earlier it added a source map and the as-of date).
+- System prompt mirrors `hhm_hr_agent`'s (2026-12-10; earlier it added a source map and the as-of date).
 - Metrics: pass count and seconds, two runs per agent; no token logging.
 
 ## Left to the builder

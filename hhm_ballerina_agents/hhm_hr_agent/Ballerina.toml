@@ -1,9 +1,9 @@
 [package]
 org = "gayaldassanayake"
-name = "hhm_agent"
+name = "hhm_hr_agent"
 version = "0.1.0"
 distribution = "2201.14.1"
-title = "HHM Agent"
+title = "HHM HR Agent"
 
 [build-options]
 sticky = true

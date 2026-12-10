@@ -1,3 +1,0 @@
-[workspace]
-title = "HHM Consulting"
-packages = ["hhm_agent", "hhm_rag_agent"]
