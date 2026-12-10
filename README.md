@@ -4,12 +4,13 @@ Demo agents for the WSO2 context engine.
 
 HHM Consulting is a fictional consulting firm. Its data lives in five systems: Salesforce (clients, opportunities), SAP SuccessFactors (employees), PostgreSQL (payments, consultants), Google Drive (PDF reports and policies) and Google Calendar (meetings). The dataset comes from [Nuvindu/sample-ai-agents](https://github.com/Nuvindu/sample-ai-agents) (`full-scale/`, `google-drive/`, `google-calendar/`).
 
-This repo holds HR assistants for HHM that answer questions across those systems:
+This repo holds assistants for HHM that answer questions across those systems:
 
 | Agent | How it reaches the data |
 | --- | --- |
-| [`hhm_hr_agent`](hhm_ballerina_agents/hhm_hr_agent) | Asks the WSO2 context engine through one MCP tool, `get_context`. Deployed to WSO2 Agent Manager. |
-| [`hhm_hr_rag_agent`](hhm_ballerina_agents/hhm_hr_rag_agent) | Built without the context engine: a pgvector index of the Drive PDFs plus live read-only tools for Salesforce, PostgreSQL, SuccessFactors and Calendar. |
+| [`hhm_hr_agent`](hhm_ballerina_agents/hhm_hr_agent) | HR assistant. Asks the WSO2 context engine through one MCP tool, `get_context`. Deployed to WSO2 Agent Manager. |
+| [`hhm_hr_rag_agent`](hhm_ballerina_agents/hhm_hr_rag_agent) | HR assistant built without the context engine: a pgvector index of the Drive PDFs plus live read-only tools for Salesforce, PostgreSQL, SuccessFactors and Calendar. |
+| [`hhm_management_agent`](hhm_management_agent) | Practice Management assistant, in Python (LangGraph). Asks the WSO2 context engine over MCP. Deployed to WSO2 Agent Manager. |
 
 ## The demo
 
@@ -66,7 +67,7 @@ sequenceDiagram
 
 ## Layout
 
-Agents are grouped by language. The evals are shared, since every agent exposes the same chat contract. A Python agent from a teammate will be added as a new top-level folder next to `hhm_ballerina_agents/`.
+Agents are grouped by language. The evals are shared, since every agent exposes the same chat contract.
 
 ```
 .
@@ -75,6 +76,7 @@ Agents are grouped by language. The evals are shared, since every agent exposes 
 │   └── hhm_hr_rag_agent/        HR assistant without the context engine
 │       ├── postgres/            Docker compose and setup scripts for the local Postgres
 │       └── tests/               Unit tests
+├── hhm_management_agent/        Practice Management assistant in Python, backed by the context engine
 ├── evals/
 │   ├── questions.json           50 questions with expected answers
 │   ├── run_evals.py             Asks each question and grades the answer
@@ -118,7 +120,9 @@ Set up the RAG agent's Postgres first by following [its README](hhm_ballerina_ag
 | Engine agent | `cd hhm_ballerina_agents/hhm_hr_agent && bal run` | `POST http://localhost:8000/chat` |
 | RAG agent | `cd hhm_ballerina_agents/hhm_hr_rag_agent && bal run` | `POST http://localhost:8001/chat` |
 
-The chat contract is the same for both. The request is `{"session_id": "...", "message": "...", "context": {}}` and the reply carries `response`. The RAG agent syncs the Drive PDFs into pgvector before it starts serving.
+The Practice Management agent is configured with environment variables instead of a `Config.toml`. It also serves on port 8000, so set `AGENT_PORT` to run it next to the engine agent. See [its README](hhm_management_agent/README.md) for the variables, how to run it locally and how to deploy it to Agent Manager.
+
+The chat contract is the same for all of them. The request is `{"session_id": "...", "message": "...", "context": {}}` and the reply carries `response`. The RAG agent syncs the Drive PDFs into pgvector before it starts serving.
 
 ```
 curl -s localhost:8000/chat -H 'Content-Type: application/json' \
