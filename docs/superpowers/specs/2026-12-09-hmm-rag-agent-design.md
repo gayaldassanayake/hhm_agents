@@ -90,7 +90,7 @@ Results are trimmed to a sensible size so one tool call cannot overflow the cont
 
 ### System prompt
 
-Same role, tone, "say so if you can't find it" rule and citation rules as `hmm_agent`, with citations naming the system and record (document title, Salesforce record, payment ID, calendar event, employee). Plus a short, generic map of which system holds what (the table above, in prose) and the "records are as of November 27, 2026" date from the dataset README. Nothing specific to eval questions.
+The same prompt as `hmm_agent`, line for line, with only the context-engine wording replaced by "HHM's systems through the available tools" and the same citation examples. No map of which system holds what, no hints on how ids link across systems, no as-of date: the tool descriptions and the dataset's own schema comments are the only guidance (decided 2026-12-10 for a fair comparison). Nothing specific to eval questions.
 
 ## Evaluation
 
@@ -113,7 +113,7 @@ Same role, tone, "say so if you can't find it" rule and citation rules as `hmm_a
 
 - Port 8001, same chat contract and error reply as `hmm_agent`.
 - Generic SQL/SOQL/OData/calendar tools rather than narrow ones; Drive read through the API at startup.
-- System prompt adds a generic "which system holds what" map and the dataset's as-of date.
+- System prompt mirrors `hmm_agent`'s (2026-12-10; earlier it added a source map and the as-of date).
 - Metrics: pass count and seconds, two runs per agent; no token logging.
 
 ## Left to the builder
