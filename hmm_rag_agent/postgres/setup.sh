@@ -73,4 +73,6 @@ GRANT USAGE ON SCHEMA public TO hhm_reader;
 GRANT SELECT ON transactions, consultants TO hhm_reader;
 SQL
 
+"$HERE/setup_vectors.sh"
+
 echo "done"
