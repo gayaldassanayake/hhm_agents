@@ -15,7 +15,7 @@ Date: 2026-12-09
 ## Non-goals
 
 - Cloud or Agent Manager deployment, tracing, gateway auth. Local runs only.
-- Persisted vector store, incremental sync or freshness handling. Re-index on every start.
+- Freshness beyond start-up. Decided 2026-12-10: the Drive PDFs are indexed into pgvector in the local Postgres (schema `rag`) and synced against Drive on every start (new, changed and removed files); there is no re-sync while the agent runs.
 - Changes to `hmm_agent`.
 
 ## Anti-goals (a failure even if it works)
